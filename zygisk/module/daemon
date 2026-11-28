@@ -1,0 +1,81 @@
+#!/system/bin/sh
+
+dir="${0%/*}"
+tmpDaemonApk="/data/local/tmp/daemon.apk"
+debug="@DEBUG@"
+
+# Safely check for debug APK and set classpath
+if [ -r "$tmpDaemonApk" ]; then
+  daemonApk="$tmpDaemonApk"
+  debug="true"
+else
+  daemonApk="$dir/daemon.apk"
+fi
+
+# CLASSPATH, not -Djava.class.path. Android 7.1's app_process is the raw binary, and the class
+# path it hands to the runtime comes from the environment; the -D form is only understood by the
+# app_process shell wrapper that arrived with later releases. Passing only -D on Nougat starts ART
+# with an empty DexPathList and the daemon dies with
+#   Didn't find class "org.matrix.vector.daemon.VectorDaemon" on path: DexPathList[[],...]
+# The flag is kept as well: on releases where the wrapper exists it is the documented form, and
+# both point at the same file.
+java_options="-Djava.class.path=$daemonApk"
+export CLASSPATH="$daemonApk"
+
+# Apply debug options based on Android SDK version.
+# Reference: https://developer.android.com/ndk/guides/wrap-script#debugging_when_using_wrapsh
+# Android 7.1 (API 25) does not know -XjdwpProvider; only enable JDWP where the runtime accepts it.
+if [ "$debug" = "true" ]; then
+  os_version=$(getprop ro.build.version.sdk)
+  if [ "$os_version" -le "26" ]; then
+    :
+  elif [ "$os_version" -eq "27" ]; then
+    java_options="$java_options -Xrunjdwp:transport=dt_android_adb,suspend=n,server=y -Xcompiler-option --debuggable"
+  elif [ "$os_version" -eq "28" ]; then
+    java_options="$java_options -XjdwpProvider:adbconnection -XjdwpOptions:suspend=n,server=y -Xcompiler-option --debuggable"
+  else
+    java_options="$java_options -XjdwpProvider:adbconnection -XjdwpOptions:suspend=n,server=y"
+  fi
+fi
+
+# Android 7.1 has no unified /system/bin/app_process on every build; fall back to app_process32/64.
+APP_PROCESS=/system/bin/app_process
+[ -x "$APP_PROCESS" ] || APP_PROCESS=/system/bin/app_process32
+[ -x "$APP_PROCESS" ] || APP_PROCESS=/system/bin/app_process64
+
+# Shadow /data/resource-cache with an empty directory of our own: initializing the framework assets
+# in a root app_process forks `idmap2 create-multiple`, which would otherwise write the immutable
+# framework idmaps of this boot into the cache every other process shares. Bind an empty directory
+# rather than a tmpfs: a bind mount reuses the superblock of /data, so it claims none of the
+# kernel-global anonymous device minors, whose gaps are visible from any process on the device.
+# Note that this script runs inside an isolated mount namespace (via unshare).
+emptyDir="$dir/.resource-cache"
+rm -rf "$emptyDir"
+mkdir -p "$emptyDir"
+mount -o bind "$emptyDir" /data/resource-cache
+
+# Wait for Zygote socket using a polling loop
+if [ ! -S "/dev/socket/zygote" ]; then
+  # Wait up to ~10 seconds to avoid an infinite hang if something breaks
+  wait_count=0
+  while [ ! -S "/dev/socket/zygote" ] &&[ "$wait_count" -lt 100 ]; do
+    sleep 0.1
+    wait_count=$((wait_count + 1))
+  done
+  [ "$debug" = "true" ] && log -p v -t "Vector" "zygote started"
+fi
+
+[ "$debug" = "true" ] && log -p d -t "Vector" "Starting daemon $*"
+
+# Keep the daemon's stderr. A Java-level failure - the ART "FATAL EXCEPTION" of a class the release
+# does not have, the stack of an uncaught one, the diagnostics this backport prints while starting -
+# is written there and nowhere else, so sending it to /dev/null is why a daemon that died during
+# boot left nothing behind but "Untracked pid N killed by signal 11" in the kernel log. One
+# previous file is kept, so a crash loop cannot fill the data partition.
+logDir=/data/adb/lspd/log
+mkdir -p "$logDir" 2>/dev/null
+errLog="$logDir/daemon-stderr.txt"
+[ -f "$errLog" ] && mv -f "$errLog" "$errLog.prev"
+
+# Launch the daemon
+exec "$APP_PROCESS" $java_options /system/bin --nice-name=vectord org.matrix.vector.daemon.VectorDaemon "$@" >>"$errLog" 2>&1

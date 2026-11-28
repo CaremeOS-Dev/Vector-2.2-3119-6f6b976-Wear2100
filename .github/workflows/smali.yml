@@ -1,0 +1,55 @@
+name: smali
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  compile:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Fetch smali toolchain
+        run: |
+          set -e
+          mkdir -p "$RUNNER_TEMP/smali"
+          B=https://repo1.maven.org/maven2
+          curl -fsSL "$B/org/smali/smali/2.5.2/smali-2.5.2.jar"                  -o "$RUNNER_TEMP/smali/smali.jar"
+          curl -fsSL "$B/org/smali/smali-util/2.5.2/smali-util-2.5.2.jar"        -o "$RUNNER_TEMP/smali/util.jar"
+          curl -fsSL "$B/org/smali/dexlib2/2.5.2/dexlib2-2.5.2.jar"              -o "$RUNNER_TEMP/smali/dexlib2.jar"
+          curl -fsSL "$B/com/google/guava/guava/31.1-jre/guava-31.1-jre.jar"     -o "$RUNNER_TEMP/smali/guava.jar"
+          curl -fsSL "$B/com/beust/jcommander/1.78/jcommander-1.78.jar"          -o "$RUNNER_TEMP/smali/jcommander.jar"
+          curl -fsSL "$B/org/antlr/antlr-runtime/3.5.3/antlr-runtime-3.5.3.jar"  -o "$RUNNER_TEMP/smali/antlr.jar"
+          printf '%s\n' "$RUNNER_TEMP/smali/smali.jar:$RUNNER_TEMP/smali/util.jar:$RUNNER_TEMP/smali/dexlib2.jar:$RUNNER_TEMP/smali/guava.jar:$RUNNER_TEMP/smali/jcommander.jar:$RUNNER_TEMP/smali/antlr.jar" > "$RUNNER_TEMP/smali/cp.txt"
+          echo "CP=$(cat "$RUNNER_TEMP/smali/cp.txt")" >> "$GITHUB_ENV"
+
+      - name: Compile framework dex
+        run: |
+          mkdir -p out
+          java -Xmx1200m -XX:+UseSerialGC -cp "$CP" org.jf.smali.Main \
+               a --api 25 -o out/vector.dex patches/framework
+
+      - name: Compile daemon dex
+        run: |
+          mkdir -p out
+          java -Xmx1200m -XX:+UseSerialGC -cp "$CP" org.jf.smali.Main \
+               a --api 25 -o out/classes.dex patches/daemon
+
+      - name: Report
+        run: |
+          ls -l out/
+          echo "framework dex : $(stat -c%s out/vector.dex) bytes"
+          echo "daemon dex    : $(stat -c%s out/classes.dex) bytes"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: smali-dex
+          path: out/

@@ -1,0 +1,62 @@
+NOTICE
+======
+
+Vector 7.1 backport
+-------------------
+
+This repository is a derivative work of Vector.
+
+    Upstream : https://github.com/JingMatrix/Vector
+    License  : GNU General Public License v3.0
+    Copyright: JingMatrix and Vector contributors
+
+All upstream copyright notices remain in effect. The full license text is in
+`LICENSE` (GPL-3.0, 674 lines, verbatim).
+
+
+Modifications in this repository
+--------------------------------
+
+Android 7.1.1 / API 25 / armeabi-v7a port:
+
+  * build.gradle.kts, settings.gradle.kts, gradle.properties
+      compileSdk / buildTools / NDK / ABI restricted to armeabi-v7a
+  * daemon/, native/, zygisk/, xposed/, legacy/, services/, hiddenapi/
+      API 25 compatibility adjustments
+  * BUILD-7.1.md
+      build instructions for the ported tree
+
+Bytecode-level fixes (all under `patches/`), addressing the
+"module enabled but hooks never fire" failure chain:
+
+  * k9.smali            ParcelFileDescriptor serialised with flags=0 instead of
+                        PARCELABLE_WRITE_RETURN_VALUE, which made the descriptor
+                        close itself after the first module query
+  * ag.smali            writeToParcel serialises only still-open descriptors;
+                        corrected the branch polarity of the fd filter
+  * m2.smali            module ClassLoader falls back to the APK path when the
+                        extra dex list is empty
+  * j3.smali            loadClass replaced wholesale; the R8-generated version
+                        dereferenced Object.class.getClassLoader() (always null
+                        on ART) and the exception was swallowed by an enclosing
+                        catchall, yielding a silent null return
+  * q71.smali           new. Bridge table for framework API classes plus a
+                        framework-ClassLoader fallback, required because Vector
+                        renames the de.robv.android.xposed / io.github.libxposed.api
+                        packages to random names on every boot
+  * o3.smali            null guard around the loadClass result
+  * XposedInit.smali    system ClassLoader fallback when the parent loader is null
+
+These patches are direct rewrites of R8-obfuscated bytecode. They are tied to
+one specific Vector build and will not apply to any other version.
+
+
+No warranty
+-----------
+
+This program is distributed in the hope that it will be useful, but WITHOUT ANY
+WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A
+PARTICULAR PURPOSE. See the GNU General Public License for more details.
+
+Flashing this module modifies system_server injection behaviour. A bootloop is a
+realistic outcome on an unsupported device. Keep a working recovery path.

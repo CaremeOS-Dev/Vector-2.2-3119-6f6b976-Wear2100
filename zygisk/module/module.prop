@@ -1,0 +1,7 @@
+id=zygisk_vector
+name=Vector
+version=${versionName} (${versionCode}-${versionHash}) (7.1 backport v9)
+versionCode=${versionCode}
+author=JingMatrix / 7.1 backport
+description=A modern, Xposed-compatible framework for Android application hooking. Android 7.1+ armeabi-v7a backport build. v9: the first lsplant hook install aborts system_server, so this build reports instead of guessing - every step of lsplant's Hook/DoHook names itself on the VectorHook tag, any log entry at ERROR or above survives in the verbose log even when its tag is foreign, libzygisk keeps its frame pointers so its own frames appear in the abort report, and the SIGABRT watcher chains to debuggerd's handler instead of terminating. v8: the resource hook's dummy class loader uses BaseDexClassLoader (DexClassLoader NPEs on a null optimized directory before API 26), the boot guard measures health by sys.boot_completed and alternates full/inert boots instead of latching off, and system_server installs a SIGABRT watcher that names the library and offset that killed it.
+updateJson=https://raw.githubusercontent.com/JingMatrix/Vector/master/zygisk/update.json

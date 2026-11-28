@@ -1,0 +1,191 @@
+.class public final Lq71;
+.super Ljava/lang/Object;
+.source "q71"
+
+
+# vector71 diagnostics kept as no-ops so existing call sites stay valid.
+.method public static a(Ljava/lang/ClassLoader;)V
+    .registers 4
+
+    return-void
+.end method
+
+.method public static b()V
+    .registers 4
+
+    return-void
+.end method
+
+
+# vector71: the framework dex is mapped from /proc/self/fd/31, and by the time module classes
+# are linked that descriptor no longer resolves, so BaseDexClassLoader cannot find even classes
+# that are already loaded -- XposedBridge included.  Module loaders therefore have no route to
+# de.robv.android.xposed.* through their parent chain, which is exactly the
+# ClassNotFoundException that stopped every legacy module from activating.
+#
+# Returning the Class objects straight out of the framework's own const-class pool sidesteps
+# the loader entirely: the first resolution happens while the framework is initialising, and
+# the runtime then hands back the cached Class on every later call.
+.method public static c(Ljava/lang/String;)Ljava/lang/Class;
+    .registers 4
+
+    const-string v1, "de.robv.android.xposed.IXposedHookLoadPackage"
+
+    invoke-virtual {v1, p0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+
+    move-result v2
+
+    if-eqz v2, :k0
+
+    const-class v0, Lde/robv/android/xposed/IXposedHookLoadPackage;
+
+    return-object v0
+
+    :k0
+    const-string v1, "de.robv.android.xposed.IXposedHookZygoteInit"
+
+    invoke-virtual {v1, p0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+
+    move-result v2
+
+    if-eqz v2, :k1
+
+    const-class v0, Lde/robv/android/xposed/IXposedHookZygoteInit;
+
+    return-object v0
+
+    :k1
+    const-string v1, "de.robv.android.xposed.IXposedHookInitPackageResources"
+
+    invoke-virtual {v1, p0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+
+    move-result v2
+
+    if-eqz v2, :k2
+
+    const-class v0, Lde/robv/android/xposed/IXposedHookInitPackageResources;
+
+    return-object v0
+
+    :k2
+    const-string v1, "de.robv.android.xposed.IXposedHookCmdInit"
+
+    invoke-virtual {v1, p0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+
+    move-result v2
+
+    if-eqz v2, :k3
+
+    const-class v0, Lde/robv/android/xposed/IXposedHookCmdInit;
+
+    return-object v0
+
+    :k3
+    const-string v1, "de.robv.android.xposed.IXposedMod"
+
+    invoke-virtual {v1, p0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+
+    move-result v2
+
+    if-eqz v2, :k4
+
+    const-class v0, Lde/robv/android/xposed/IXposedMod;
+
+    return-object v0
+
+    :k4
+    const-string v1, "de.robv.android.xposed.XC_MethodHook"
+
+    invoke-virtual {v1, p0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+
+    move-result v2
+
+    if-eqz v2, :k5
+
+    const-class v0, Lde/robv/android/xposed/XC_MethodHook;
+
+    return-object v0
+
+    :k5
+    const-string v1, "de.robv.android.xposed.XC_MethodReplacement"
+
+    invoke-virtual {v1, p0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+
+    move-result v2
+
+    if-eqz v2, :k6
+
+    const-class v0, Lde/robv/android/xposed/XC_MethodReplacement;
+
+    return-object v0
+
+    :k6
+    const-string v1, "de.robv.android.xposed.XSharedPreferences"
+
+    invoke-virtual {v1, p0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+
+    move-result v2
+
+    if-eqz v2, :k7
+
+    const-class v0, Lde/robv/android/xposed/XSharedPreferences;
+
+    return-object v0
+
+    :k7
+    const-string v1, "de.robv.android.xposed.XposedBridge"
+
+    invoke-virtual {v1, p0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+
+    move-result v2
+
+    if-eqz v2, :k8
+
+    const-class v0, Lde/robv/android/xposed/XposedBridge;
+
+    return-object v0
+
+    :k8
+    const-string v1, "de.robv.android.xposed.XposedHelpers"
+
+    invoke-virtual {v1, p0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+
+    move-result v2
+
+    if-eqz v2, :k9
+
+    const-class v0, Lde/robv/android/xposed/XposedHelpers;
+
+    return-object v0
+
+    :k9
+    const-string v1, "de.robv.android.xposed.callbacks.XC_LoadPackage"
+
+    invoke-virtual {v1, p0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+
+    move-result v2
+
+    if-eqz v2, :k10
+
+    const-class v0, Lde/robv/android/xposed/callbacks/XC_LoadPackage;
+
+    return-object v0
+
+    :k10
+    const-string v1, "de.robv.android.xposed.callbacks.XC_InitPackageResources"
+
+    invoke-virtual {v1, p0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+
+    move-result v2
+
+    if-eqz v2, :k11
+
+    const-class v0, Lde/robv/android/xposed/callbacks/XC_InitPackageResources;
+
+    return-object v0
+
+    :k11
+    const/4 v0, 0x0
+
+    return-object v0
+.end method
